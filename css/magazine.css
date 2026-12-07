@@ -429,3 +429,83 @@
     flex: 1 1 100%;
   }
 }
+
+/* ---------- この記事の答え・出典・編集部 ---------- */
+.mg-answer {
+  padding: 22px 24px;
+  background: rgba(237, 106, 31, 0.12);
+  border: 1px solid rgba(237, 106, 31, 0.6);
+  border-radius: 4px;
+}
+
+.mg-answer-label {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 10px;
+  background: var(--color-orange);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mg-answer-text {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.9;
+  color: var(--color-white);
+}
+
+.mg-sources {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 14px;
+}
+
+.mg-sources-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mg-sources ul {
+  padding-left: 1.4em;
+  color: var(--color-gray);
+}
+
+.mg-sources a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mg-sources a:hover {
+  color: var(--color-orange);
+}
+
+.mg-editor {
+  margin-top: 40px;
+  padding: 20px 24px;
+  background: var(--color-bg-card);
+  border-radius: 4px;
+}
+
+.mg-editor-name {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.mg-editor-name::before {
+  content: "この記事を書いた人";
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-gray-dark);
+}
+
+.mg-editor-text {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--color-gray);
+}
+
+.mg-editor + .mg-cta {
+  margin-top: 40px;
+}

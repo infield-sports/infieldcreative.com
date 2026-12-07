@@ -10,7 +10,7 @@ import { marked } from "marked";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://infieldcreative.com";
 const OUT = join(ROOT, "magazine");
-const CSS_V = 1;
+const CSS_V = 2;
 
 // ---------- カテゴリ ----------
 export const CATEGORIES = {
@@ -105,6 +105,23 @@ function renderBody(md) {
   const chars = md.replace(/[#>*`\-|\[\]()\s]/g, "").length;
   return { html, toc, minutes: Math.max(1, Math.round(chars / 500)) };
 }
+
+// 「## よくある質問」の下の ### を質問、その下の文章を答えとして取り出す
+function extractFaq(md) {
+  const tokens = marked.lexer(md);
+  const faq = [];
+  let inFaq = false, cur = null;
+  for (const t of tokens) {
+    if (t.type === "heading" && t.depth === 2) { inFaq = /よくある質問|Q&A|FAQ/.test(t.text); cur = null; continue; }
+    if (!inFaq) continue;
+    if (t.type === "heading" && t.depth === 3) { cur = { q: t.text.replace(/^Q[.．:：]\s*/, ""), a: [] }; faq.push(cur); continue; }
+    if (cur && t.raw.trim()) cur.a.push(t.raw.trim().replace(/[*_`>#]/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"));
+  }
+  return faq.filter(f => f.a.length).map(f => ({ q: f.q, a: f.a.join("\n") }));
+}
+
+// sources: [タイトル|URL, ...]
+const parseSources = v => (Array.isArray(v) ? v : v ? [v] : []).map(s => { const [title, url] = s.split("|").map(x => x.trim()); return { title, url }; }).filter(s => s.title && /^https?:\/\//.test(s.url || ""));
 
 // ---------- 共通パーツ ----------
 const SNS = readFileSync(join(ROOT, "service.html"), "utf8");
@@ -275,6 +292,8 @@ ${articles.length ? `        <div class="mg-grid">\n      ${articles.map(a => ca
 function articlePage(a, all) {
   const c = CATEGORIES[a.category];
   const { html, toc, minutes } = renderBody(a.body);
+  const faq = extractFaq(a.body);
+  const sources = parseSources(a.sources);
   const path = `/magazine/${a.slug}/`;
   const related = all.filter(x => x.category === a.category && x.slug !== a.slug).slice(0, 3);
   const ld = {
@@ -283,17 +302,21 @@ function articlePage(a, all) {
     datePublished: a.date, dateModified: a.updated || a.date,
     mainEntityOfPage: SITE + path,
     image: SITE + (a.image || "/images/LOGO/INFIELD_logo_square_wht.png"),
-    author: { "@type": "Organization", name: a.author || "INFIELD", url: SITE + "/" },
+    author: { "@type": "Organization", name: "INFIELD編集部", url: SITE + "/magazine/" },
     publisher: { "@type": "Organization", name: "合同会社INFIELD", url: SITE + "/", logo: { "@type": "ImageObject", url: SITE + "/images/LOGO/INFIELD_logo_square_wht.png" } },
     articleSection: c.name,
   };
   const crumbs = [["HOME", "/"], ["MAGAZINE", "/magazine/"], [c.name, `/magazine/${a.category}/`], [a.title, path]];
+  const faqLd = faq.length ? `  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: faq.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  })}</script>\n` : "";
   return head({
     title: `${a.title} | INFIELD MAGAZINE`, description: a.description, path, type: "article", image: a.image,
     extra: `  <meta property="article:published_time" content="${a.date}">
   <script type="application/ld+json">${JSON.stringify(ld)}</script>
   <script type="application/ld+json">${breadcrumbLd(crumbs)}</script>
-`,
+${faqLd}`,
   }) + header() + `
   <main class="mg">
     <article class="mg-article">
@@ -306,7 +329,10 @@ function articlePage(a, all) {
           <time datetime="${a.date}">${fmtDate(a.date)}</time>${a.updated && a.updated !== a.date ? `<span>更新 <time datetime="${a.updated}">${fmtDate(a.updated)}</time></span>` : ""}<span>約${minutes}分で読めます</span>
         </p>
         ${a.image ? `<img class="mg-hero-img" src="${esc(a.image)}" alt="">` : ""}
-        <p class="mg-summary">${esc(a.description)}</p>
+        ${a.answer ? `<div class="mg-answer">
+          <p class="mg-answer-label">この記事の答え</p>
+          <p class="mg-answer-text">${esc(a.answer)}</p>
+        </div>` : `<p class="mg-summary">${esc(a.description)}</p>`}
       </header>
 ${toc.length >= 3 ? `
       <nav class="mg-toc" aria-labelledby="toc-title">
@@ -319,6 +345,18 @@ ${toc.map(t => `          <li><a href="#${t.id}">${esc(t.text)}</a></li>`).join(
       <div class="mg-body">
 ${html}
       </div>
+
+${sources.length ? `      <section class="mg-sources" aria-labelledby="sources-title">
+        <p id="sources-title" class="mg-sources-title">参考にした情報</p>
+        <ul>
+${sources.map(s => `          <li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("\n")}
+        </ul>
+      </section>
+` : ""}
+      <aside class="mg-editor">
+        <p class="mg-editor-name">INFIELD編集部</p>
+        <p class="mg-editor-text">合同会社INFIELDの編集部です。オーダーユニフォーム、スポーツ栄養、撮影、コートなど、スポーツの現場で扱っている商品やサービスをもとに記事を作っています。価格などは記事内に時点を書き、内容に誤りがあれば修正して更新日を記載します。</p>
+      </aside>
 
       <aside class="mg-cta">
         <p class="mg-cta-eyebrow">${esc(c.division)}</p>
