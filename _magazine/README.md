@@ -14,6 +14,7 @@ description: 120文字前後の要約(検索結果の説明文になる)
 date: 2026-11-07
 updated: 2026-12-01      ← 内容を直したときだけ
 category: uniform        ← uniform / nutrition / creative / field
+type: general            ← general(一般的な内容)/ service(自社サービスの内容)
 keyword: 狙う検索キーワード   ← 1記事1キーワード。表示はされない
 answer: 検索した人への答えを2〜3文で   ← 記事の冒頭に「この記事の答え」として出る
 sources: [資料名|https://..., 資料名|https://...]   ← 参考にした公的資料など。末尾に一覧で出る
@@ -22,11 +23,23 @@ draft: true              ← 下書き。書くとページが作られない
 ---
 ```
 
+## 公開の判断(2026-12-09 決定)
+
+`node scripts/check-article.mjs` で公開前チェックをし、結果で分ける。
+
+| 判定 | 条件 | 公開 |
+|---|---|---|
+| 自動公開OK | type: general で、チェック合格、金額・自社サービスの言葉なし | 確認なしで公開してよい |
+| 要承認 | type: service、または金額・自社サービスの言葉(INBLAZE・納期・送料など)を含む | 中田さんの承認後に公開 |
+| 不合格 | 必須項目不足、禁止表現、出典のない数値、時点のない金額、リンク切れ、重複 | 公開しない。直して再チェック |
+
+記事末尾のサービス案内(CTA)は決まった文面なので、一般記事に付いても要承認にはしない。
+
 ## 公開までの流れ
 
 1. 記事を書いたら `npm install`(初回だけ)→ `npm run build`
 2. 別ブランチでコミット・push → 確認用URL `https://{ブランチ名}.infield-site.pages.dev/magazine/` で確認
-3. 中田さんの確認後に main へ反映 = 公開
+3. 自動公開OKなら main へ反映 = 公開。要承認なら中田さんの確認後に main へ
 
 `npm run build` で、記事ページ・一覧・RSS(`/magazine/feed.xml`)・`sitemap.xml`、
 トップの新着欄、各サービスページの関連記事欄がまとめて更新される。
